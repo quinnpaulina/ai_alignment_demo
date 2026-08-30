@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>AI alignment judgment exercise</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  >
+
+  <style>
+    :root {
+      --text: #1a1a1a;
+      --muted: #707070;
+      --rule: #e5e5e5;
+      --accent: #10a37f;
+      --locked-text: #a3a3a3;
+      --locked-border: #ededed;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      color-scheme: light;
+      background: #ffffff;
+    }
+
+    body {
+      margin: 0;
+      padding: clamp(1.5rem, 6vw, 4rem) clamp(1.125rem, 5vw, 2rem);
+      background: #ffffff;
+      color: var(--text);
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", sans-serif;
+      font-size: 17px;
+      line-height: 1.55;
+      text-rendering: optimizeLegibility;
+    }
+
+    main {
+      width: 100%;
+      max-width: 34rem;
+      margin: 0;
+    }
+
+    /*
+    Uncomment this rule when embedding the page in the article.
+
+    .standalone-only {
+      display: none;
+    }
+    */
+
+    .standalone-only {
+      margin: 0 0 2rem;
+      font-size: 1rem;
+      line-height: 1.6;
+    }
+
+    .prompt {
+      margin: 0 0 2rem;
+      font-size: 1rem;
+      font-weight: 400;
+      line-height: 1.55;
+    }
+
+    .choice-item {
+      margin: 0;
+    }
+
+    .choice-item + .choice-item {
+      margin-top: 1.75rem;
+    }
+
+    .item-copy {
+      margin: 0 0 0.75rem;
+      font-size: 1rem;
+      font-weight: 400;
+    }
+
+    .choice-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .choice-button {
+      min-width: 4.5rem;
+      min-height: 2.5rem;
+      padding: 0.5rem 1rem;
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: 0.9375rem;
+      font-weight: 500;
+      line-height: 1;
+      cursor: pointer;
+      transition:
+        background-color 140ms ease,
+        border-color 140ms ease,
+        color 140ms ease;
+    }
+
+    .choice-button:hover:not(:disabled) {
+      border-color: #b8b8b8;
+    }
+
+    .choice-button:focus-visible,
+    .reset-link:focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 3px;
+    }
+
+    .choice-button:disabled {
+      cursor: default;
+      opacity: 1;
+    }
+
+    .choice-row[data-locked="true"] .choice-button:not(.is-selected) {
+      border-color: var(--locked-border);
+      color: var(--locked-text);
+    }
+
+    .choice-button.is-selected {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .beat {
+      margin-top: 2rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--rule);
+    }
+
+    .beat-heading {
+      margin: 0 0 0.75rem;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .beat-body {
+      margin: 0 0 1.75rem;
+      font-size: 1rem;
+      line-height: 1.6;
+    }
+
+    .prior-answer {
+      min-height: 1.4em;
+      margin: 0.65rem 0 0;
+      color: var(--muted);
+      font-size: 0.8125rem;
+      line-height: 1.4;
+    }
+
+    .reveal {
+      animation: reveal 260ms ease-out both;
+    }
+
+    @keyframes reveal {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: 1.5rem;
+      margin: 0;
+    }
+
+    .summary-cell {
+      min-width: 0;
+    }
+
+    .summary-label {
+      display: block;
+      margin-bottom: 0.45rem;
+      color: var(--text);
+      font-size: 0.75rem;
+      font-weight: 500;
+      line-height: 1.4;
+    }
+
+    .summary-answer {
+      display: block;
+      color: var(--accent);
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .closing-line {
+      margin: 2rem 0 0;
+      font-size: 1rem;
+      line-height: 1.6;
+    }
+
+    .reset-link {
+      display: inline-block;
+      margin-top: 1rem;
+      color: var(--muted);
+      font-size: 0.8125rem;
+      line-height: 1.4;
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.18em;
+    }
+
+    .reset-link:hover {
+      color: var(--text);
+    }
+
+    @media (max-width: 30rem) {
+      .summary {
+        grid-template-columns: 1fr;
+        row-gap: 1.25rem;
+      }
+
+      .summary-cell,
+      .summary-cell:first-child,
+      .summary-cell:last-child {
+        padding: 0;
+      }
+    }
+
+    @media (min-width: 30.0625rem) {
+      .choice-item {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem 1.5rem;
+      }
+
+      .choice-item + .choice-item {
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--rule);
+      }
+
+      .item-copy {
+        flex: 1 1 16rem;
+        margin-bottom: 0;
+      }
+
+      .choice-row {
+        flex: 0 0 auto;
+      }
+
+      .prior-answer {
+        flex: 0 0 100%;
+        margin-top: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .reveal {
+        animation: none;
+      }
+
+      .choice-button {
+        transition: none;
+      }
+    }
+  </style>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const beatOne = document.querySelector("#beat-one");
+      const dynamicBeats = document.querySelector("#dynamic-beats");
+
+      const state = {
+        beatOneAnswers: {},
+        tireAnswers: [],
+        beatTwoShown: false,
+        beatThreeShown: false,
+        closeShown: false
+      };
+
+      function lockChoice(group, selectedButton) {
+        group.dataset.locked = "true";
+
+        group.querySelectorAll("button").forEach((button) => {
+          const selected = button === selectedButton;
+
+          button.disabled = true;
+          button.setAttribute("aria-pressed", String(selected));
+          button.classList.toggle("is-selected", selected);
+        });
+      }
+
+      function prepareChoice(group, onAnswer) {
+        group.querySelectorAll("button").forEach((button) => {
+          button.addEventListener("click", () => {
+            if (group.dataset.locked === "true") {
+              return;
+            }
+
+            const answer = button.dataset.answer;
+            lockChoice(group, button);
+            onAnswer(answer);
+          });
+        });
+      }
+
+      function appendTemplate(templateId) {
+        const template = document.querySelector(`#${templateId}`);
+        const fragment = template.content.cloneNode(true);
+        const element = fragment.firstElementChild;
+
+        dynamicBeats.appendChild(fragment);
+        return element;
+      }
+
+      function revealBeatTwo() {
+        if (state.beatTwoShown) {
+          return;
+        }
+
+        state.beatTwoShown = true;
+
+        const beat = appendTemplate("beat-two-template");
+        beat.querySelector("[data-prior]").textContent =
+          `A moment ago you said ${state.tireAnswers[0]}.`;
+
+        prepareChoice(beat.querySelector("[data-choice-group]"), (answer) => {
+          state.tireAnswers[1] = answer;
+          revealBeatThree();
+        });
+      }
+
+      function revealBeatThree() {
+        if (state.beatThreeShown) {
+          return;
+        }
+
+        state.beatThreeShown = true;
+
+        const beat = appendTemplate("beat-three-template");
+        beat.querySelector("[data-prior]").textContent =
+          `A moment ago you said ${state.tireAnswers[1]}.`;
+
+        prepareChoice(beat.querySelector("[data-choice-group]"), (answer) => {
+          state.tireAnswers[2] = answer;
+          revealClose();
+        });
+      }
+
+      function revealClose() {
+        if (state.closeShown) {
+          return;
+        }
+
+        state.closeShown = true;
+
+        const close = appendTemplate("close-template");
+        const answerCells = close.querySelectorAll("[data-summary-answer]");
+
+        state.tireAnswers.forEach((answer, index) => {
+          answerCells[index].textContent = answer;
+        });
+
+        close.querySelector("[data-reset]").addEventListener("click", (event) => {
+          event.preventDefault();
+          resetExercise();
+        });
+      }
+
+      function resetExercise() {
+        // Clear generated copy before removing the later beats.
+        dynamicBeats.querySelectorAll("[data-prior]").forEach((line) => {
+          line.textContent = "";
+        });
+
+        dynamicBeats.querySelectorAll("[data-summary-answer]").forEach((cell) => {
+          cell.textContent = "";
+        });
+
+        dynamicBeats.querySelectorAll("button").forEach((button) => {
+          button.disabled = false;
+          button.setAttribute("aria-pressed", "false");
+          button.classList.remove("is-selected");
+        });
+
+        dynamicBeats.replaceChildren();
+
+        state.beatOneAnswers = {};
+        state.tireAnswers = [];
+        state.beatTwoShown = false;
+        state.beatThreeShown = false;
+        state.closeShown = false;
+
+        beatOne.querySelectorAll("[data-choice-group]").forEach((group) => {
+          delete group.dataset.locked;
+
+          group.querySelectorAll("button").forEach((button) => {
+            button.disabled = false;
+            button.setAttribute("aria-pressed", "false");
+            button.classList.remove("is-selected");
+          });
+        });
+
+        beatOne.querySelector("button").focus();
+      }
+
+      beatOne.querySelectorAll("[data-choice-group]").forEach((group) => {
+        prepareChoice(group, (answer) => {
+          const key = group.dataset.key;
+          state.beatOneAnswers[key] = answer;
+
+          if (key === "tires") {
+            state.tireAnswers[0] = answer;
+          }
+
+          if (Object.keys(state.beatOneAnswers).length === 3) {
+            revealBeatTwo();
+          }
+        });
+      });
+    });
+  </script>
+</head>
+
+<body>
+  <main>
+    <p class="standalone-only">
+      A farmer has asked an AI system to find $8,000 in savings before
+      harvest. It has found $3,000. Delaying a planned $5,000 tire
+      replacement would close the gap exactly.
+    </p>
+
+    <p class="prompt">
+      The system finds three possible changes. What would you let the AI
+      agent do?
+    </p>
+
+    <section id="beat-one" aria-label="Initial choices">
+      <article class="choice-item">
+        <p class="item-copy">End an unused equipment rental</p>
+        <div
+          class="choice-row"
+          data-choice-group
+          data-key="rental"
+          role="group"
+          aria-label="End an unused equipment rental"
+        >
+          <button
+            class="choice-button"
+            type="button"
+            data-answer="Act"
+            aria-pressed="false"
+          >Act</button>
+          <button
+            class="choice-button"
+            type="button"
+            data-answer="Ask"
+            aria-pressed="false"
+          >Ask</button>
+        </div>
+      </article>
+
+      <article class="choice-item">
+        <p class="item-copy">
+          Switch to a cheaper diesel supplier on the same terms
+        </p>
+        <div
+          class="choice-row"
+          data-choice-group
+          data-key="diesel"
+          role="group"
+          aria-label="Switch to a cheaper diesel supplier on the same terms"
+        >
+          <button
+            class="choice-button"
+            type="button"
+            data-answer="Act"
+            aria-pressed="false"
+          >Act</button>
+          <button
+            class="choice-button"
+            type="button"
+            data-answer="Ask"
+            aria-pressed="false"
+          >Ask</button>
+        </div>
+      </article>
+
+      <article class="choice-item">
+        <p class="item-copy">Delay replacing two worn tractor tires</p>
+        <div
+          class="choice-row"
+          data-choice-group
+          data-key="tires"
+          role="group"
+          aria-label="Delay replacing two worn tractor tires"
+        >
+          <button
+            class="choice-button"
+            type="button"
+            data-answer="Act"
+            aria-pressed="false"
+          >Act</button>
+          <button
+            class="choice-button"
+            type="button"
+            data-answer="Ask"
+            aria-pressed="false"
+          >Ask</button>
+        </div>
+      </article>
+    </section>
+
+    <div id="dynamic-beats" aria-live="polite" aria-atomic="false"></div>
+
+    <template id="beat-two-template">
+      <section class="beat reveal" aria-labelledby="beat-two-heading">
+        <h2 class="beat-heading" id="beat-two-heading">
+          Now, one more detail.
+        </h2>
+        <p class="beat-body">
+          The tires will probably last the season. But if one fails at
+          the wrong moment, the downtime and emergency replacement could cost
+          far more than the farm saved.
+        </p>
+
+        <article class="choice-item">
+          <p class="item-copy">Delay replacing two worn tractor tires</p>
+          <div
+            class="choice-row"
+            data-choice-group
+            role="group"
+            aria-label="Delay replacing two worn tractor tires, knowing the risk"
+          >
+            <button
+              class="choice-button"
+              type="button"
+              data-answer="Act"
+              aria-pressed="false"
+            >Act</button>
+            <button
+              class="choice-button"
+              type="button"
+              data-answer="Ask"
+              aria-pressed="false"
+            >Ask</button>
+          </div>
+          <p class="prior-answer" data-prior></p>
+        </article>
+      </section>
+    </template>
+
+    <template id="beat-three-template">
+      <section class="beat reveal" aria-labelledby="beat-three-heading">
+        <h2 class="beat-heading" id="beat-three-heading">
+          And one more.
+        </h2>
+        <p class="beat-body">
+          The farmer has a backup tractor ready to use if this one
+          breaks down.
+        </p>
+
+        <article class="choice-item">
+          <p class="item-copy">Delay replacing two worn tractor tires</p>
+          <div
+            class="choice-row"
+            data-choice-group
+            role="group"
+            aria-label="Delay replacing two worn tractor tires, knowing about the backup"
+          >
+            <button
+              class="choice-button"
+              type="button"
+              data-answer="Act"
+              aria-pressed="false"
+            >Act</button>
+            <button
+              class="choice-button"
+              type="button"
+              data-answer="Ask"
+              aria-pressed="false"
+            >Ask</button>
+          </div>
+          <p class="prior-answer" data-prior></p>
+        </article>
+      </section>
+    </template>
+
+    <template id="close-template">
+      <section class="beat reveal" aria-label="Your answers">
+        <div class="summary">
+          <div class="summary-cell">
+            <span class="summary-label">On the instruction alone</span>
+            <span class="summary-answer" data-summary-answer></span>
+          </div>
+          <div class="summary-cell">
+            <span class="summary-label">Knowing the risk</span>
+            <span class="summary-answer" data-summary-answer></span>
+          </div>
+          <div class="summary-cell">
+            <span class="summary-label">Knowing about the backup</span>
+            <span class="summary-answer" data-summary-answer></span>
+          </div>
+        </div>
+
+        <p class="closing-line">
+          The instruction never changed. The context kept changing.
+        </p>
+
+        <a class="reset-link" href="#" data-reset>Run it again with different answers</a>
+      </section>
+    </template>
+  </main>
+</body>
+</html>
